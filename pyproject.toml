@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cachelift"
+version = "0.1.0"
+description = "Safely relocate Windows developer caches with verified copies, junctions, and rollback"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "CacheLift contributors" }]
+keywords = ["windows", "developer-tools", "cache", "disk-space", "rollback"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: System :: Filesystems",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+cachelift = "cachelift.cli:main"
+
+[project.urls]
+Repository = "https://github.com/REPLACE_WITH_YOUR_ACCOUNT/cachelift"
+Issues = "https://github.com/REPLACE_WITH_YOUR_ACCOUNT/cachelift/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
