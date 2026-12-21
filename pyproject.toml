@@ -28,8 +28,8 @@ dependencies = []
 cachelift = "cachelift.cli:main"
 
 [project.urls]
-Repository = "https://github.com/REPLACE_WITH_YOUR_ACCOUNT/cachelift"
-Issues = "https://github.com/REPLACE_WITH_YOUR_ACCOUNT/cachelift/issues"
+Repository = "https://github.com/duyuuu2159/cachelift"
+Issues = "https://github.com/duyuuu2159/cachelift/issues"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
