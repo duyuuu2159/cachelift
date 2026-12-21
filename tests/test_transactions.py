@@ -17,8 +17,11 @@ from cachelift.junctions import create_junction, is_junction, junction_target
 class WindowsTransactionTests(unittest.TestCase):
     def setUp(self) -> None:
         self.src_tmp = tempfile.TemporaryDirectory(prefix="cachelift-src-", dir=str(Path.home()))
-        self.dst_tmp = tempfile.TemporaryDirectory(prefix="cachelift-dst-", dir=r"D:\OpenSourceWorktree\cachelift")
-        self.state_tmp = tempfile.TemporaryDirectory(prefix="cachelift-state-", dir=r"D:\OpenSourceWorktree\cachelift")
+        # Keep temporary transaction data beside the checkout instead of relying on
+        # a developer-specific absolute path that may not exist on CI runners.
+        test_root = Path(__file__).resolve().parents[1]
+        self.dst_tmp = tempfile.TemporaryDirectory(prefix="cachelift-dst-", dir=str(test_root))
+        self.state_tmp = tempfile.TemporaryDirectory(prefix="cachelift-state-", dir=str(test_root))
         self.source_root = Path(self.src_tmp.name)
         self.destination_root = Path(self.dst_tmp.name)
         self.state_dir = Path(self.state_tmp.name)
@@ -39,6 +42,11 @@ class WindowsTransactionTests(unittest.TestCase):
         self.src_tmp.cleanup()
         self.dst_tmp.cleanup()
         self.state_tmp.cleanup()
+
+    def test_transaction_temp_directories_are_checkout_local(self) -> None:
+        test_root = Path(__file__).resolve().parents[1]
+        self.assertEqual(self.destination_root.parent, test_root)
+        self.assertEqual(self.state_dir.parent, test_root)
 
     def test_snapshot_is_stable_and_counts_empty_directories(self) -> None:
         first = snapshot_tree(self.source)
