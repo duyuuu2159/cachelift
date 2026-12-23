@@ -222,14 +222,25 @@ class WindowsTransactionTests(unittest.TestCase):
         self.assertTrue((victim / "keep.txt").exists())
 
     def test_lifecycle_lock_prevents_concurrent_mutation(self) -> None:
+        # A Windows temporary directory can contain a short-name alias. Capture
+        # the real source before it becomes a junction to the destination.
+        source = self.source.resolve(strict=True)
         journal = apply_move(self.source, self.destination_root, self.state_dir)
-        lock = core._acquire_lock(self.state_dir, self.source)
+        self.assertEqual(Path(journal["source"]), source)
+        lock = core._acquire_lock(self.state_dir, source)
         try:
-            with self.assertRaises(SafetyError):
-                rollback(journal["id"], self.state_dir)
+            for operation in (rollback, finalize, recover):
+                with self.subTest(operation=operation.__name__):
+                    with self.assertRaisesRegex(SafetyError, "another CacheLift operation"):
+                        operation(journal["id"], self.state_dir)
+                    self.assertTrue(lock.is_file())
+                    self.assertEqual(core.load_journal(self.state_dir, journal["id"]), journal)
+                    self.assertTrue(is_junction(self.source))
+                    self.assertTrue(Path(journal["backup"]).is_dir())
         finally:
             core._release_lock(lock)
         self.assertTrue(is_junction(self.source))
+        self.assertEqual(rollback(journal["id"], self.state_dir)["phase"], "rolled_back")
 
     def test_verify_rejects_a_junction_substituted_for_the_target(self) -> None:
         journal = apply_move(self.source, self.destination_root, self.state_dir)
