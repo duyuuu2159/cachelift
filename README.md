@@ -6,6 +6,8 @@ CacheLift is a local-first Python CLI for discovering the cache roots reported b
 
 > Alpha, Windows-first, no external Python dependencies. Do not use on a valuable cache until you have read the safety notes and tested the workflow on disposable data.
 
+Use `cachelift --lang zh-CN --help` for Simplified Chinese. Place the language option before the subcommand. For scripting, `scan`, `plan` and `status` retain their original JSON schema with `--json`.
+
 ## Quick start
 
 Python 3.12+ is required. Install in an isolated environment:
@@ -18,20 +20,21 @@ py -3.12 -m venv .venv
 Read-only inventory (asks installed tools for their configured paths):
 
 ```powershell
-cachelift scan --json
+.\.venv\Scripts\cachelift.exe scan --json
 ```
 
 Preview a specific cache (the destination root must already exist on another fixed local drive):
 
 ```powershell
-cachelift plan "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift
+.\.venv\Scripts\cachelift.exe plan "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift
 ```
 
 After closing package-manager installs/builds that could write to the cache, run the explicit transaction:
 
 ```powershell
-cachelift move "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift --yes
-cachelift verify <transaction-id>
+.\.venv\Scripts\cachelift.exe move "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift --yes
+$id = Read-Host 'Enter the transaction ID returned by move'
+.\.venv\Scripts\cachelift.exe verify $id
 ```
 
 `move` copies into a unique staging directory on the destination volume, checks every file's SHA-256 against the original snapshot, confirms the source metadata did not change during copy, renames the staged tree into place, retains the original directory on its original volume, and installs/verifies a junction at the original path.
@@ -39,13 +42,13 @@ cachelift verify <transaction-id>
 When you have confirmed your package manager still works, permanently remove the retained original to reclaim its space:
 
 ```powershell
-cachelift finalize <transaction-id> --yes
+.\.venv\Scripts\cachelift.exe finalize $id --yes
 ```
 
 This deletion is irreversible. Before finalizing, rollback can restore the original tree immediately while leaving the relocated copy untouched:
 
 ```powershell
-cachelift rollback <transaction-id> --yes
+.\.venv\Scripts\cachelift.exe rollback $id --yes
 ```
 
 After finalization, rollback must copy the destination tree back and therefore needs sufficient free space on the source drive. CacheLift never automatically deletes the relocated copy.
@@ -87,12 +90,12 @@ Pass `--state-dir PATH` to transaction commands for isolated/test transactions. 
 ## Development
 
 ```powershell
-py -3.12 -m unittest discover -s tests -v
-py -3.12 -m cachelift --help
+.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\python -m cachelift --help
 ```
 
-The test suite uses throwaway directories and never moves the user's real caches. The Windows integration tests create junctions only inside their disposable test fixture.
+The test suite uses throwaway directories and never moves the user's real caches. Windows transaction tests automatically choose another writable fixed local drive; if none is available, only that integration class is skipped. Set `CACHELIFT_TEST_DEST_ROOT` to an existing dedicated directory on a different fixed drive when the volume root is not writable.
 
 ## Open source
 
-MIT licensed. The project is prepared locally; it is not published to GitHub until an owner chooses a repository and pushes it.
+MIT licensed. [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)

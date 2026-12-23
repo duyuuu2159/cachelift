@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import ctypes
 import json
 import os
+import string
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,15 +15,66 @@ from cachelift.core import SafetyError, apply_move, finalize, make_plan, recover
 from cachelift.junctions import create_junction, is_junction, junction_target
 
 
+
+def _drive_type(anchor: str) -> int:
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    get_drive_type = kernel32.GetDriveTypeW
+    get_drive_type.argtypes = [ctypes.c_wchar_p]
+    get_drive_type.restype = ctypes.c_uint
+    return int(get_drive_type(anchor))
+
+
+def _temporary_directory_on_other_fixed_drive(
+    *, prefix: str, exclude_drives: set[str]
+) -> tempfile.TemporaryDirectory[str]:
+    configured_root = os.environ.get("CACHELIFT_TEST_DEST_ROOT")
+    candidates = (
+        [Path(configured_root)]
+        if configured_root
+        else [Path(f"{letter}:\\") for letter in string.ascii_uppercase]
+    )
+    excluded = {drive.casefold() for drive in exclude_drives}
+    for candidate in candidates:
+        try:
+            root = candidate.resolve(strict=True)
+        except OSError:
+            continue
+        if not root.drive or root.drive.casefold() in excluded:
+            continue
+        if root.anchor.startswith("\\\\") or _drive_type(root.anchor) != 3:
+            continue
+        try:
+            return tempfile.TemporaryDirectory(prefix=prefix, dir=str(root))
+        except OSError:
+            continue
+    if configured_root:
+        message = (
+            "CACHELIFT_TEST_DEST_ROOT must be an existing writable directory "
+            "on a different fixed local drive"
+        )
+    else:
+        message = (
+            "Windows transaction tests need a writable second fixed local drive; "
+            "set CACHELIFT_TEST_DEST_ROOT to a dedicated directory on that drive"
+        )
+    raise unittest.SkipTest(message)
+
 @unittest.skipUnless(os.name == "nt", "filesystem relocation is Windows-only")
 class WindowsTransactionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.src_tmp = tempfile.TemporaryDirectory(prefix="cachelift-src-", dir=str(Path.home()))
-        self.dst_tmp = tempfile.TemporaryDirectory(prefix="cachelift-dst-", dir=r"D:\OpenSourceWorktree\cachelift")
-        self.state_tmp = tempfile.TemporaryDirectory(prefix="cachelift-state-", dir=r"D:\OpenSourceWorktree\cachelift")
+        self.src_tmp = tempfile.TemporaryDirectory(prefix="cachelift-src-")
+        self.addCleanup(self.src_tmp.cleanup)
         self.source_root = Path(self.src_tmp.name)
+        source_drive = self.source_root.drive.casefold()
+        if not source_drive or _drive_type(self.source_root.anchor) != 3:
+            self.skipTest("system temporary directory must be on a fixed local drive")
+        self.dst_tmp = _temporary_directory_on_other_fixed_drive(
+            prefix="cachelift-dst-", exclude_drives={source_drive}
+        )
+        self.addCleanup(self.dst_tmp.cleanup)
         self.destination_root = Path(self.dst_tmp.name)
-        self.state_dir = Path(self.state_tmp.name)
+        self.state_dir = self.destination_root / "state"
+        self.state_dir.mkdir()
         self.source = self.source_root / "开发 cache"
         self.source.mkdir()
         (self.source / "sub dir").mkdir()
@@ -38,7 +91,6 @@ class WindowsTransactionTests(unittest.TestCase):
                 os.rmdir(child)
         self.src_tmp.cleanup()
         self.dst_tmp.cleanup()
-        self.state_tmp.cleanup()
 
     def test_snapshot_is_stable_and_counts_empty_directories(self) -> None:
         first = snapshot_tree(self.source)

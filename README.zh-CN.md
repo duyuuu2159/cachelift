@@ -15,23 +15,34 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install .
 ```
 
-只读盘点（调用已安装工具查询它们配置的路径）：
+### 先用中文做只读检查
+
+把 `--lang zh-CN` 放在子命令前，可查看中文帮助、常见安全提示和只读摘要。先用 `scan` 查看各工具实际报告的缓存目录，再把下面示例中的源目录替换成你看到的路径。
 
 ```powershell
-cachelift scan --json
+.\.venv\Scripts\cachelift.exe --lang zh-CN --help
+.\.venv\Scripts\cachelift.exe --lang zh-CN scan
+.\.venv\Scripts\cachelift.exe --lang zh-CN status
 ```
 
 预览一个指定缓存（目标根目录需已存在，且位于另一块固定本地磁盘）：
 
 ```powershell
-cachelift plan "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift
+.\.venv\Scripts\cachelift.exe --lang zh-CN plan "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift
 ```
 
-先关闭可能写入该缓存的安装、构建任务，再显式执行：
+预览会列出源目录、目标路径示例、文件数量、含预留的所需空间和可用空间。退出码 `0` 表示空间充足，`1` 表示空间不足并显示缺口，`2` 表示参数或安全检查错误。`plan` 不会迁移文件。
+
+脚本调用 `scan`、`plan` 或 `status` 时请加 `--json`，两种语言返回相同结构；其他事务命令成功时仍输出原始 JSON。省略语言参数则延续原来的英文行为。第三方工具的原始诊断可能保留英文。
+
+### 确认迁移与回滚
+
+先关闭可能写入该缓存的安装、构建任务，再显式执行。以下命令中的 `$id` 请填写 `move` 返回的完整事务 ID：
 
 ```powershell
-cachelift move "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift --yes
-cachelift verify <transaction-id>
+.\.venv\Scripts\cachelift.exe --lang zh-CN move "$env:LOCALAPPDATA\npm-cache" --to D:\CacheLift --yes
+$id = Read-Host '请输入上一步返回的事务 ID'
+.\.venv\Scripts\cachelift.exe --lang zh-CN verify $id
 ```
 
 `move` 会先复制到目标盘唯一暂存目录，将每个文件的 SHA-256 与源快照比对，再复读目标文件校验；确认复制过程中源元数据未变化后，把暂存目录原子改名为正式目标；原目录在原磁盘保留为备份；最后在旧路径创建并验证目录联接。
@@ -39,13 +50,13 @@ cachelift verify <transaction-id>
 确认包管理器通过联接正常工作后，可显式删除旧备份释放原磁盘空间：
 
 ```powershell
-cachelift finalize <transaction-id> --yes
+.\.venv\Scripts\cachelift.exe --lang zh-CN finalize $id --yes
 ```
 
 这是不可逆删除。Finalize 前可立即从原备份恢复，同时保留迁移后的副本：
 
 ```powershell
-cachelift rollback <transaction-id> --yes
+.\.venv\Scripts\cachelift.exe --lang zh-CN rollback $id --yes
 ```
 
 Finalize 后回滚需要把目标目录复制回去，因此源盘必须有足够空间。CacheLift 不会自动删除迁移后的副本。
@@ -87,12 +98,12 @@ Finalize 后回滚需要把目标目录复制回去，因此源盘必须有足�
 ## 开发
 
 ```powershell
-py -3.12 -m unittest discover -s tests -v
-py -3.12 -m cachelift --help
+.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\python -m cachelift --help
 ```
 
-测试使用一次性目录，不会迁移用户真实缓存；Windows 集成测试只会在临时测试夹具中创建目录联接。
+测试使用一次性目录，不会迁移用户真实缓存。Windows 事务测试会自动选择与系统临时目录不同的可写固定本地磁盘；找不到时只跳过该集成测试类。若卷根目录不可写，可将 `CACHELIFT_TEST_DEST_ROOT` 指向另一块固定盘上已存在的专用测试目录。
 
 ## 开源
 
-MIT 许可。项目已在本地准备，尚未发布到 GitHub；需仓库所有者选择仓库后自行推送。
+项目采用 MIT 许可。[英文说明](README.md) · [参与贡献](CONTRIBUTING.md)
