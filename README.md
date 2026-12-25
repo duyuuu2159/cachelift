@@ -1,5 +1,7 @@
 # CacheLift
 
+[简体中文](README.zh-CN.md) · [English](README.md)
+
 **Move developer caches off a crowded Windows drive—without guessing, deleting, or trusting an unchecked copy.**
 
 CacheLift is a local-first Python CLI for discovering the cache roots reported by npm, pip, and uv, previewing a move to another fixed drive, copying and SHA-256-verifying the tree, then replacing the original path with a Windows directory junction. It writes a local transaction journal and keeps the original as a rollback backup until you explicitly finalize.
