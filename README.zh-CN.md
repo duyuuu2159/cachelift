@@ -1,3 +1,5 @@
+> **维护地址已变更。** [查看新版源码和文档](https://github.com/duyuuu2159/opensource-lab/blob/main/kits/cachelift/README.zh-CN.md) · 本仓库保留原有版本与提交记录。
+
 # CacheLift
 
 **把开发缓存从快满的 Windows 磁盘迁走：不猜目录、不直接删除、复制后校验。**

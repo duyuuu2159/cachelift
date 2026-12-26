@@ -1,3 +1,5 @@
+> **Development has moved.** [Open the maintained project](https://github.com/duyuuu2159/opensource-lab/tree/main/kits/cachelift). This repository preserves the original versions and history.
+
 # CacheLift
 
 [简体中文](README.zh-CN.md) · [English](README.md)
